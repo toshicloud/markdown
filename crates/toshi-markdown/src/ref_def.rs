@@ -345,7 +345,8 @@ impl DocumentLinks {
 
     /// Read `text` from `from`, the end of the last of `blocks`: take in its definitions, redraw the
     /// committed blocks they change, and commit the blocks finished before `limit`. `lines` holds
-    /// the lines of `blocks` alone. Returns the end of the last committed block.
+    /// the lines of `blocks` alone. Returns the end of the last committed block, and the first of `lines`
+    /// that was redrawn, moved or added.
     pub(super) fn advance(
         &mut self,
         text: &str,
@@ -354,7 +355,7 @@ impl DocumentLinks {
         paint: Paint<'_>,
         blocks: &mut Vec<CommittedBlock>,
         lines: &mut Vec<Line>,
-    ) -> usize {
+    ) -> (usize, usize) {
         // Only whole lines are final.
         let whole = text[from..limit]
             .rfind('\n')
@@ -371,7 +372,7 @@ impl DocumentLinks {
 
         let (_, found) = scan(&text[from..], self.gap_above);
         let changed = self.take_definitions(found, end);
-        self.redraw(text, &changed, paint, blocks, lines);
+        let dirty_from = self.redraw(text, &changed, paint, blocks, lines);
 
         let (earlier, mut earlier_lines) = std::mem::take(&mut self.earlier);
         for block in &finished {
@@ -403,7 +404,7 @@ impl DocumentLinks {
         if let Some(last) = finished.last() {
             self.gap_above = Some(last.below);
         }
-        from + end
+        (from + end, dirty_from)
     }
 
     /// Replace the tail's definitions with `found`, those before `end` now being final. Returns the
@@ -430,7 +431,7 @@ impl DocumentLinks {
     }
 
     /// Draw the committed blocks that may refer to a `changed` label again, moving the lines of the
-    /// others as they are.
+    /// others as they are. Returns the first line that may differ: the end of `lines` when none does.
     fn redraw(
         &mut self,
         text: &str,
@@ -438,7 +439,7 @@ impl DocumentLinks {
         paint: Paint<'_>,
         blocks: &mut [CommittedBlock],
         lines: &mut Vec<Line>,
-    ) {
+    ) -> usize {
         let is_stale = |block: &CommittedBlock| {
             block.has_bracket
                 && changed
@@ -446,7 +447,7 @@ impl DocumentLinks {
                     .any(|label| may_refer(&text[block.bytes.clone()], label))
         };
         let Some(first) = blocks.iter().position(is_stale) else {
-            return;
+            return lines.len();
         };
         let mut old = std::mem::take(lines);
         let kept = first
@@ -463,6 +464,7 @@ impl DocumentLinks {
             }
             block.lines = start..lines.len();
         }
+        kept
     }
 
     fn draw_committed(&mut self, source: &str, paint: Paint<'_>, out: &mut Vec<Line>) {

@@ -64,6 +64,9 @@ let settled = cache.render_append_streaming(&text, 80, false);
 `render_append*` trusts that the text only grows. Use `render` or `render_streaming` on the cache when
 earlier text may have been edited; they check it and start over if it was.
 
+When you convert the lines to another type, `dirty_from` gives the first one the last render may have
+changed, so only the lines from there on need converting again.
+
 A `Line` is a list of `Span`s, each with text and a `Style` of colors and attributes to map onto your
 terminal library. `Palette` has `dark`, `light`, `high_contrast` and `ansi16` constructors, and public
 fields for your own colors. Palettes also turn on branch and pull-request badges and file icons, whose

@@ -147,6 +147,8 @@ pub struct StreamingMarkdownCache {
     ///
     /// [`render`]: super::render
     visible_len: usize,
+    /// No line above this one has changed since the last call started.
+    dirty_from: usize,
     last_len: usize,
     last_tail_hash: u64,
     /// The document's definitions, once it has one. Blocks are then the parser's top-level ones.
@@ -182,6 +184,7 @@ impl StreamingMarkdownCache {
             open_fence: None,
             all_lines: Vec::new(),
             visible_len: 0,
+            dirty_from: 0,
             last_len: 0,
             last_tail_hash: FNV_OFFSET,
             links: None,
@@ -224,6 +227,7 @@ impl StreamingMarkdownCache {
         self.blocks.clear();
         self.open_fence = None;
         self.heal_memory = HealMemory::default();
+        self.mark_dirty(0);
     }
 
     /// Byte offset of the committed prefix that will not be re-parsed on subsequent streaming appends.
@@ -251,6 +255,45 @@ impl StreamingMarkdownCache {
     /// The most recently rendered lines.
     pub fn lines(&self) -> &[Line] {
         &self.all_lines[..self.visible_len]
+    }
+
+    /// Index of the first of [`Self::lines`] that the last `render*`, [`Self::set_palette`] or
+    /// [`Self::clear`] call may have changed, or `lines().len()` when it changed none. No line above it
+    /// changed, so a copy of the lines in another type is kept current by converting only the rest.
+    ///
+    /// While text is appended this is past the committed blocks. It is lower when an earlier line
+    /// changes, as when a link reference definition arrives after the text that uses it.
+    ///
+    /// It covers one call: sync after each. Setting the palette already in use does not count as one.
+    ///
+    /// ```
+    /// use toshi_markdown::StreamingMarkdownCache;
+    ///
+    /// let mut cache = StreamingMarkdownCache::new();
+    /// let mut mirror: Vec<String> = Vec::new();
+    /// for text in ["One\n\nTw", "One\n\nTwo\n\nThree"] {
+    ///     cache.render_append(text, 80);
+    ///     let from = cache.dirty_from();
+    ///     mirror.truncate(from);
+    ///     mirror.extend(cache.lines()[from..].iter().map(|line| line.text()));
+    /// }
+    /// assert_eq!(cache.dirty_from(), 2);
+    /// assert_eq!(mirror, ["One", "", "Two", "", "Three"]);
+    /// ```
+    #[must_use]
+    pub fn dirty_from(&self) -> usize {
+        self.dirty_from.min(self.visible_len)
+    }
+
+    /// Record that lines from `start` on may have changed.
+    fn mark_dirty(&mut self, start: usize) {
+        self.dirty_from = self.dirty_from.min(start);
+    }
+
+    /// Drop the lines from `len` on, to draw them again.
+    fn truncate_lines(&mut self, len: usize) {
+        self.all_lines.truncate(len);
+        self.mark_dirty(len);
     }
 
     /// Consume the cache and return the rendered lines without cloning. They are final, so a tail
@@ -312,6 +355,8 @@ impl StreamingMarkdownCache {
         streaming: bool,
     ) -> &[Line] {
         let width = width.max(1);
+        // After `clear` this is 0. A hidden blank line past it has not been shown yet.
+        self.dirty_from = self.visible_len;
         let was_streaming = std::mem::replace(&mut self.streaming, streaming);
         if text.is_empty() {
             self.clear();
@@ -419,7 +464,7 @@ impl StreamingMarkdownCache {
         self.commit_lines(scan_tail);
 
         let tail = &text[self.committed_bytes..];
-        self.all_lines.truncate(self.committed_line_count);
+        self.truncate_lines(self.committed_line_count);
 
         // Only take the open-fence fast path for parser-proven top-level fences (0..=3 leading
         // spaces) while no real reference definition has been found in the document.
@@ -473,7 +518,7 @@ impl StreamingMarkdownCache {
             return;
         };
         let inline_code = self.paint().inline_code;
-        self.all_lines.truncate(self.committed_line_count);
+        self.truncate_lines(self.committed_line_count);
         let mut from = 0;
         for end in ends {
             let source = &tail[from..end];
@@ -521,7 +566,7 @@ impl StreamingMarkdownCache {
     /// Render `text` with the definitions it holds; `false` when it holds none.
     fn render_with_links(&mut self, text: &str, commit_cap: Option<usize>) -> bool {
         self.open_fence = None;
-        self.all_lines.truncate(self.committed_line_count);
+        self.truncate_lines(self.committed_line_count);
         let Some(mut links) = self.links.take() else {
             return false;
         };
@@ -529,10 +574,12 @@ impl StreamingMarkdownCache {
         let limit = commit_cap.map_or(text.len(), |cap| cap.clamp(from, text.len()));
         let mut blocks = std::mem::take(&mut self.blocks);
         let mut lines = std::mem::take(&mut self.all_lines);
-        let end = links.advance(text, from, limit, self.paint(), &mut blocks, &mut lines);
+        let (end, dirty_from) =
+            links.advance(text, from, limit, self.paint(), &mut blocks, &mut lines);
         let has_links = !links.is_empty();
         self.blocks = blocks;
         self.all_lines = lines;
+        self.mark_dirty(dirty_from);
         self.committed_line_count = self.all_lines.len();
         self.links = Some(links);
         if !has_links {
@@ -580,6 +627,7 @@ impl StreamingMarkdownCache {
     fn draw_tail(&mut self, tail: &str) {
         let mut lines = std::mem::take(&mut self.all_lines);
         lines.truncate(self.committed_line_count);
+        self.mark_dirty(self.committed_line_count);
         let paint = self.paint();
         if let Some(links) = &self.links {
             links.draw_tail(tail, paint, &mut lines);
@@ -627,6 +675,7 @@ impl StreamingMarkdownCache {
     /// Draw `new`, the text of the open fence after its cached lines, and cache the complete lines in
     /// it. Then fit the colors of all lines from `start` on to the palette.
     fn draw_fence_lines(&mut self, new: &str, start: usize) {
+        self.mark_dirty(start);
         let Some(fence) = &mut self.open_fence else {
             return;
         };
@@ -710,7 +759,7 @@ impl StreamingMarkdownCache {
         // Safe: every new complete line stays inside the open fence.
         let start = fence.cached_line_count;
         let new = &text[fence.cached_end..];
-        self.all_lines.truncate(start);
+        self.truncate_lines(start);
         self.draw_fence_lines(new, start);
         true
     }
