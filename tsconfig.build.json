@@ -9,5 +9,5 @@
     "tsBuildInfoFile": null,
     "declaration": true
   },
-  "include": ["ts/src/**/*.ts"]
+  "include": ["ts/src/**/*.ts", "ts/src/**/*.tsx"]
 }

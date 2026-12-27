@@ -9,7 +9,7 @@ this repository:
 | [`@toshicloud/markdown`](ts/src) | TypeScript | Markdown | A plain-data AST and highlighted code tokens |
 
 Neither draws anything itself. The Rust crate depends on no terminal library, and the TypeScript
-package has no runtime dependencies and no framework.
+package has no runtime dependencies and no framework; an [optional entry](#solid) adds a Solid component.
 
 ## Features
 
@@ -74,6 +74,14 @@ glyphs need a Nerd Font except on `ansi16`.
 
 `toshi_markdown::code` highlights single lines of source code outside Markdown.
 
+`extract_code_blocks` lists a document's fenced code blocks, for a copy or save command:
+
+```rust
+let blocks = toshi_markdown::extract_code_blocks("```rust,no_run\nfn main() {}\n```");
+assert_eq!(blocks[0].language, "rust");
+assert_eq!(blocks[0].code, "fn main() {}");
+```
+
 ## TypeScript
 
 ```sh
@@ -106,6 +114,28 @@ same for a single text without keeping a splitter.
 
 The AST holds link addresses as written, and raw HTML other than `<details>` as text. Check the
 scheme of an `href` before you make it clickable.
+
+### Solid
+
+`@toshicloud/markdown/solid` draws the same AST with [Solid](https://www.solidjs.com) 2. It needs
+`solid-js` and `@solidjs/web`, which are optional peer dependencies: the main entry never loads them.
+
+```tsx
+import { MarkdownView } from "@toshicloud/markdown/solid";
+import "@toshicloud/markdown/solid.css"; // Optional.
+
+<MarkdownView text={text()} streaming={streaming()} />;
+```
+
+Finished blocks and highlighted lines keep their DOM nodes while text streams in. Raw HTML is shown as
+text, and images are never fetched.
+
+- `sanitizeUrl` maps a link's address to the one to use, or to `null` to show its text alone. The default,
+  exported under the same name, passes `http:`, `https:`, `mailto:` and relative addresses. Yours replaces
+  it, so call it for the addresses you do not handle.
+- `classPrefix` replaces the `toshi` that class names start with, to style the view from scratch.
+- The stylesheet reads custom properties such as `--toshi-fg`, `--toshi-accent`, `--toshi-code-bg` and
+  `--toshi-token-keyword`. Set them on any ancestor; the defaults follow the page's `color-scheme`.
 
 ## Architecture
 
