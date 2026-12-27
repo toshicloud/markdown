@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: rust (${{ matrix.os }}, ${{ matrix.toolchain }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        toolchain: ["1.93.0", stable]
+    env:
+      # Takes precedence over rust-toolchain.toml, which would pin every job to one version.
+      RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo fmt --check
+        run: cargo fmt --check
+      - name: cargo test --all-targets
+        run: cargo test --all-targets
+      - name: cargo test --doc
+        run: cargo test --doc
+      - name: cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: cargo doc
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --no-deps
+      - name: cargo package --list
+        run: cargo package -p toshi-markdown --list
+      - name: cargo publish --dry-run
+        run: cargo publish -p toshi-markdown --dry-run
+
+  typescript:
+    name: typescript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - name: dist is up to date
+        run: |
+          npm run build
+          git diff --exit-code dist/
+          test -z "$(git status --porcelain dist/)"
+      - name: Node ESM import
+        run: |
+          node --input-type=module -e '
+            import { splitStreamingMarkdown } from "@toshicloud/markdown";
+            const { committed, tail } = splitStreamingMarkdown("# hi\n**bo", true);
+            if (committed.length !== 1 || tail === undefined) process.exit(1);
+          '

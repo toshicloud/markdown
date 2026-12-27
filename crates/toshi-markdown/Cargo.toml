@@ -1,0 +1,21 @@
+[package]
+name = "toshi-markdown"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Streaming CommonMark/GFM Markdown renderer producing styled, wrapped terminal lines"
+readme = "../../README.md"
+keywords = ["markdown", "terminal", "streaming", "tui", "highlight"]
+categories = ["text-processing", "command-line-interface"]
+include = ["src/**", "tests/**", "Cargo.toml", "LICENSE-*"]
+
+[dependencies]
+pulldown-cmark = { version = "0.13.6", default-features = false }
+toshi-text-sanitize = "0.1.0"
+unicode-width = "0.2"
+
+[lints]
+workspace = true
