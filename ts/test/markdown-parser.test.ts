@@ -132,6 +132,27 @@ describe("blocks", () => {
     });
   });
 
+  it("starts an item's text after any run of spaces and tabs", () => {
+    const [bullet, wide, bare, trailing] = ["-  a", "-      a", "-", "- \t "].map((text) => blocksOf(text)[0]);
+    expect(bullet).toMatchObject({ kind: "list", items: [{ blocks: [{ kind: "paragraph", text: "a" }] }] });
+    expect(wide).toMatchObject({ kind: "list", items: [{ blocks: [{ kind: "code", code: " a" }] }] });
+    expect(bare).toMatchObject({ kind: "list", items: [{ blocks: [] }] });
+    expect(trailing).toMatchObject({ kind: "list", items: [{ blocks: [] }] });
+    expect(kinds("-a")).toEqual(["paragraph"]);
+  });
+
+  it.each([
+    ["a list marker", (run: number) => blocksOf(`-${"\t".repeat(run)}\u2028`)],
+    ["an alert marker", (run: number) => blocksOf(`> [!NOTE]${"\t".repeat(run)}\u2028`)],
+    ["code still open", (run: number) => parseInline(`\`a${"`".repeat(run)}b`, "partial")],
+    ["a name in a tree", (run: number) => parseTree(`a${"\t".repeat(run)}b`)],
+  ])("reads a long run after %s at once", (_name, read) => {
+    read(10);
+    const started = performance.now();
+    read(40_000);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
   it("tells a loose list from a tight one, and one list from the next", () => {
     expect(blocksOf("- a\n\n- b")[0]).toMatchObject({ tight: false });
     expect(blocksOf("- a\n- b\n\nend")[0]).toMatchObject({ tight: true });

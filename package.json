@@ -1,21 +1,29 @@
 {
   "name": "@toshicloud/markdown",
   "version": "0.1.0",
-  "description": "Streaming Markdown parser and code highlighter: strings in, plain data out",
+  "description": "Streaming Markdown parser and code highlighter: strings in, plain data out, with an optional Solid view",
   "license": "Apache-2.0 OR MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/toshicloud/markdown.git"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./solid": {
+      "types": "./dist/solid/index.d.ts",
+      "solid": "./dist/solid/index.jsx",
+      "import": "./dist/solid/index.js"
+    },
+    "./solid.css": "./dist/solid/styles.css"
   },
   "files": [
     "dist",
@@ -25,14 +33,32 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-solid.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:dist": "npm run build && git diff --exit-code dist/"
   },
   "devDependencies": {
+    "@solidjs/compiler": "2.0.5",
+    "@solidjs/testing-library": "1.0.0-rc.2",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.4",
     "@types/node": "24.19.2",
+    "happy-dom": "21.0.4",
+    "solid-js": "2.0.4",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@solidjs/web": ">=2.0.0",
+    "solid-js": ">=2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@solidjs/web": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
   }
 }

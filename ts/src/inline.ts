@@ -241,7 +241,11 @@ class InlineParser {
     }
     let code = close === -1 ? text.slice(from) : text.slice(from, close);
     // The first backticks of the closing run are not the code's.
-    if (close === -1 && this.tail === "partial") code = code.replace(/`+$/, "");
+    if (close === -1 && this.tail === "partial") {
+      let end = code.length;
+      while (code.charAt(end - 1) === "`") end -= 1;
+      code = code.slice(0, end);
+    }
     code = code.replace(/\n/g, " ");
     if (code.startsWith(" ") && (close === -1 || code.endsWith(" ")) && code.trim().length > 0) {
       code = code.slice(1, close === -1 ? undefined : -1);

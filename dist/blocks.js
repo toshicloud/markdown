@@ -15,12 +15,13 @@ const HEADING_RE = /^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$/;
 const RULE_RE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const SETEXT_RE = /^ {0,3}(=+|-+)[ \t]*$/;
 const QUOTE_RE = /^ {0,3}> ?/;
-const ITEM_RE = /^( {0,3})(?:([-*+])|(\d{1,9})([.)]))(?:([ \t]+)(.*))?$/;
+// The text after a run of white space starts with something else, so the run is never split two ways.
+const ITEM_RE = /^( {0,3})(?:([-*+])|(\d{1,9})([.)]))(?:([ \t]+)([^ \t\r\n\u2028\u2029].*)?)?$/;
 const TASK_RE = /^\[([ xX])\][ \t]+(?=\S)/;
 const DELIMITER_CELL_RE = /^:?-+:?$/;
 const DETAILS_RE = /^ {0,3}<details(?:\s[^>]*)?>/i;
 const DEFINITION_RE = /^ {0,3}\[(?!\^)((?:[^[\]\\]|\\.)+)\]:[ \t]*(?:<([^<>]*)>|([^\s<]\S*))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?[ \t]*$/;
-const ALERT_RE = /^[ \t]*\[!([A-Za-z]+)\][ \t]*(.*)$/;
+const ALERT_RE = /^[ \t]*\[!([A-Za-z]+)\][ \t]*([^ \t\r\n\u2028\u2029].*)?$/;
 const isBlank = (line) => line.trim().length === 0;
 /** Leading white space as spaces: a tab fills up to the next tab stop, four columns apart. */
 function expandIndent(line) {

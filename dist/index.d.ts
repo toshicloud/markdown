@@ -1,6 +1,6 @@
 /**
  * Streaming Markdown and code highlighting, without a framework: strings in, plain data out.
- * This is the only entry point, and nothing here imports from outside the package.
+ * Nothing here imports from outside the package; the optional Solid view is an entry point of its own.
  */
 export { CodeHighlighter, highlightLine, resolveSupportedLanguage, type HighlightedCode } from "./highlight.js";
 export type { HighlightedLine, LineState, Scope, Token } from "./highlightEngine.js";

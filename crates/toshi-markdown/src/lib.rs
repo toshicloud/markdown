@@ -9,9 +9,10 @@
 //! - [`heal_streaming_tail`] completes the constructs a half-written reply ends inside, so raw markers
 //!   do not flash on screen.
 //! - [`code`] highlights single lines of source code.
+//! - [`extract_code_blocks`] lists a document's fenced code blocks, to copy or save.
 //!
 //! Incomplete input, narrow widths and multibyte text never panic, and terminal escape sequences,
-//! control characters and bidirectional overrides in the input never reach the output.
+//! control characters and bidirectional overrides in the input never reach the rendered lines.
 //!
 //! # Examples
 //!
@@ -54,6 +55,9 @@
 mod badges;
 mod block;
 pub mod code;
+mod code_blocks;
+#[cfg(test)]
+mod code_blocks_tests;
 mod code_tables;
 mod file_icons;
 mod heal;
@@ -78,6 +82,7 @@ mod types;
 
 use pulldown_cmark::Options;
 
+pub use code_blocks::{CodeBlock, extract_code_blocks};
 pub use heal::{HealMemory, heal_streaming_tail};
 pub use streaming::StreamingMarkdownCache;
 pub use types::{

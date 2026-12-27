@@ -69,3 +69,15 @@ jobs:
             const { committed, tail } = splitStreamingMarkdown("# hi\n**bo", true);
             if (committed.length !== 1 || tail === undefined) process.exit(1);
           '
+      - name: Node ESM import without Solid
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/consumer" && cd "$RUNNER_TEMP/consumer"
+          npm init --yes > /dev/null
+          npm install --ignore-scripts "$RUNNER_TEMP"/toshicloud-markdown-*.tgz
+          test ! -e node_modules/solid-js
+          node --input-type=module -e '
+            import { splitStreamingMarkdown } from "@toshicloud/markdown";
+            const { committed, tail } = splitStreamingMarkdown("# hi\n**bo", true);
+            if (committed.length !== 1 || tail === undefined) process.exit(1);
+          '
