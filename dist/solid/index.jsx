@@ -141,7 +141,7 @@ function CodeBlock(props) {
             </span>)}
         </Show>
         <div class={view.cls("code-actions")}>
-          <Show when={!props.block.closed}>
+          <Show when={view.streaming() && !props.block.closed}>
             <span class={view.cls("code-status")}>streaming</span>
           </Show>
           <CopyButton text={() => props.block.code}/>
@@ -268,6 +268,7 @@ export function MarkdownView(props) {
     const view = {
         cls: (name) => `${props.classPrefix ?? "toshi"}-${name}`,
         safeUrl: (url) => (props.sanitizeUrl ?? sanitizeUrl)(url) ?? undefined,
+        streaming: () => props.streaming === true,
     };
     return (<ViewContext value={view}>
       <div class={view.cls("markdown")}>

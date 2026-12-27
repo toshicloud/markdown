@@ -55,6 +55,19 @@ describe("MarkdownView options", () => {
     expect(view.container.textContent).toBe("a b");
   });
 
+  it("calls an unclosed fence streaming only while the text is", async () => {
+    const [streaming, setStreaming] = createSignal(true);
+    const view = render(() => <MarkdownView text={"```ts\nlet a"} streaming={streaming()} />);
+    await settle();
+    const block = view.container.querySelector(".toshi-code-surface");
+    expect(block?.querySelector(".toshi-code-status")?.textContent).toBe("streaming");
+
+    setStreaming(false);
+    await settle();
+    expect(view.container.querySelector(".toshi-code-surface")).toBe(block);
+    expect(block?.querySelector(".toshi-code-status")).toBeNull();
+  });
+
   it("puts classPrefix in front of every class", async () => {
     const text = "# T\n\n- [x] a\n\n> [!TIP]\n> b\n\n|a|\n|-|\n|b|\n\n```ts title=\"a.ts\"\nlet a\n```\n\n```tree\na/\n└── b # c\n```\n\ntail";
     const [prefix, setPrefix] = createSignal<string | undefined>(undefined);

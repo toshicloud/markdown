@@ -1,6 +1,7 @@
 /** Rows of a ` ```tree ` fence: guides, name and comment set apart so each is drawn in its own weight. */
 const GUIDE_RE = /^(?:[ \t\u00a0]|[│┃|](?=[ \t\u00a0]|$)|[├└┣┗╰][─━]*|[|`+]--+)*/;
-const COMMENT_RE = /\s+(?:#|\/\/|←|<-)(?:\s|$)/;
+/** From the last space before the comment: a longer run is trimmed off the name, not searched for. */
+const COMMENT_RE = /\s(?:#|\/\/|←|<-)(?:\s|$)/;
 /** A comment past this column follows its own name instead of pushing every other comment right. */
 const MAX_COMMENT_COLUMN = 56;
 export function parseTree(source) {
@@ -12,7 +13,7 @@ export function parseTree(source) {
         const comment = COMMENT_RE.exec(entry);
         if (comment === null)
             return [{ guide, name: entry, comment: "" }];
-        return [{ guide, name: entry.slice(0, comment.index), comment: entry.slice(comment.index).trim() }];
+        return [{ guide, name: entry.slice(0, comment.index).trimEnd(), comment: entry.slice(comment.index).trim() }];
     });
     let column = 0;
     for (const row of rows) {

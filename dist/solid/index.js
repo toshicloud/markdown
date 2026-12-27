@@ -314,7 +314,7 @@ function CodeBlock(props) {
 	}), _el$16);
 	_$insert(_el$16, (() => {
 		var _c$2 = _$memo(() => {
-			return !props.block.closed;
+			return !!(view.streaming() && !props.block.closed);
 		});
 		return () => {
 			return _c$2() ? (() => {
@@ -741,7 +741,8 @@ export function MarkdownView(props) {
 	const refs = createMemo(() => split().refs);
 	const view = {
 		cls: (name) => `${props.classPrefix ?? "toshi"}-${name}`,
-		safeUrl: (url) => (props.sanitizeUrl ?? sanitizeUrl)(url) ?? undefined
+		safeUrl: (url) => (props.sanitizeUrl ?? sanitizeUrl)(url) ?? undefined,
+		streaming: () => props.streaming === true
 	};
 	return _$createComponent(ViewContext, {
 		value: view,

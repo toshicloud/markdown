@@ -32,6 +32,8 @@ interface ViewOptions {
   readonly cls: (name: string) => string;
   /** The address a link may lead to; `undefined` leaves only its text. */
   readonly safeUrl: (url: string) => string | undefined;
+  /** More text may follow. */
+  readonly streaming: () => boolean;
 }
 
 const ViewContext = createContext<ViewOptions>();
@@ -211,7 +213,7 @@ function CodeBlock(props: { readonly block: BlockOf<"code"> }): JSX.Element {
           )}
         </Show>
         <div class={view.cls("code-actions")}>
-          <Show when={!props.block.closed}>
+          <Show when={view.streaming() && !props.block.closed}>
             <span class={view.cls("code-status")}>streaming</span>
           </Show>
           <CopyButton text={() => props.block.code} />
@@ -408,6 +410,7 @@ export function MarkdownView(props: MarkdownViewProps): JSX.Element {
   const view: ViewOptions = {
     cls: (name) => `${props.classPrefix ?? "toshi"}-${name}`,
     safeUrl: (url) => (props.sanitizeUrl ?? sanitizeUrl)(url) ?? undefined,
+    streaming: () => props.streaming === true,
   };
 
   return (
