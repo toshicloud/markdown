@@ -11,7 +11,6 @@ use crate::types::{Color, Span, Style};
 const ICON_BRANCH_NERD: &str = "\u{e0a0}";
 const ICON_PR_NERD: &str = "\u{f407}";
 const ICON_BRANCH_FALLBACK: &str = "⎇";
-const ICON_MAIN: &str = "●";
 const NBSP: char = '\u{00a0}';
 
 /// Palette tier controlling badge glyphs and colors.
@@ -53,26 +52,26 @@ fn badge_style(kind: BadgeKind, theme: BadgeTheme) -> (&'static str, Color) {
         BadgeTheme::Dark => {
             // Subtle accent foregrounds on the theme canvas; WCAG AA+ (>= 6.3:1 on #1e1e2e).
             match kind {
-                BadgeKind::Main => (ICON_MAIN, Color::Rgb(0x89, 0xb4, 0xfa)),
+                BadgeKind::Main => (ICON_BRANCH_NERD, Color::Rgb(0x89, 0xb4, 0xfa)),
                 BadgeKind::Release => (ICON_BRANCH_NERD, Color::Rgb(0xf5, 0xd0, 0x8a)),
                 BadgeKind::Topic => (ICON_BRANCH_NERD, Color::Rgb(0xd2, 0xb4, 0xfc)),
-                BadgeKind::Pr => (ICON_PR_NERD, Color::Rgb(0x94, 0xe2, 0xa8)),
+                BadgeKind::Pr => (ICON_PR_NERD, Color::Rgb(0x89, 0xb4, 0xfa)),
             }
         }
         BadgeTheme::Light => {
             // High-contrast accent foregrounds on the light theme canvas (>= 6.3:1 on #eff1f5).
             match kind {
-                BadgeKind::Main => (ICON_MAIN, Color::Rgb(0x18, 0x49, 0xa9)),
+                BadgeKind::Main => (ICON_BRANCH_NERD, Color::Rgb(0x18, 0x49, 0xa9)),
                 BadgeKind::Release => (ICON_BRANCH_NERD, Color::Rgb(0x85, 0x4d, 0x0e)),
                 BadgeKind::Topic => (ICON_BRANCH_NERD, Color::Rgb(0x6b, 0x21, 0xa8)),
-                BadgeKind::Pr => (ICON_PR_NERD, Color::Rgb(0x16, 0x65, 0x34)),
+                BadgeKind::Pr => (ICON_PR_NERD, Color::Rgb(0x18, 0x49, 0xa9)),
             }
         }
         BadgeTheme::Ansi16 => match kind {
-            BadgeKind::Main => (ICON_MAIN, Color::Blue),
+            BadgeKind::Main => (ICON_BRANCH_FALLBACK, Color::Blue),
             BadgeKind::Release => (ICON_BRANCH_FALLBACK, Color::Yellow),
             BadgeKind::Topic => (ICON_BRANCH_FALLBACK, Color::Magenta),
-            BadgeKind::Pr => (ICON_BRANCH_FALLBACK, Color::Green),
+            BadgeKind::Pr => (ICON_BRANCH_FALLBACK, Color::Blue),
         },
     }
 }
