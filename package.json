@@ -1,6 +1,6 @@
 {
   "name": "@toshicloud/markdown",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Streaming Markdown parser and code highlighter: strings in, plain data out, with an optional Solid view",
   "license": "Apache-2.0 OR MIT",
   "repository": {
