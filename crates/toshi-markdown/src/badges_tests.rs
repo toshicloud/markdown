@@ -111,36 +111,31 @@ fn dark_light_and_high_contrast_badges_meet_wcag_and_ansi16_has_no_rgb_or_caps()
     );
     let md = md.as_str();
 
+    const CAP_LEFT: char = '\u{e0b6}';
+    const CAP_RIGHT: char = '\u{e0b4}';
     for preset in [Preset::Dark, Preset::HighContrast] {
         let pal = palette_for(preset);
         let lines = render_with_palette(md, 200, &pal);
         let text = line_texts(&lines).join("\n");
         assert!(
-            text.contains(&format!("{CAP_LEFT}{ICON_MAIN}{NBSP}main{CAP_RIGHT}")),
+            !text.contains(CAP_LEFT) && !text.contains(CAP_RIGHT),
+            "no rounded caps: {text}"
+        );
+        assert!(text.contains(&format!("{ICON_MAIN}{NBSP}main")), "{text}");
+        assert!(
+            text.contains(&format!("{ICON_BRANCH_NERD}{NBSP}release/v1.2.3")),
             "{text}"
         );
         assert!(
-            text.contains(&format!(
-                "{CAP_LEFT}{ICON_BRANCH_NERD}{NBSP}release/v1.2.3{CAP_RIGHT}"
-            )),
+            text.contains(&format!("{ICON_BRANCH_NERD}{NBSP}feat/a/b")),
             "{text}"
         );
         assert!(
-            text.contains(&format!(
-                "{CAP_LEFT}{ICON_BRANCH_NERD}{NBSP}feat/a/b{CAP_RIGHT}"
-            )),
+            text.contains(&format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#1927")),
             "{text}"
         );
         assert!(
-            text.contains(&format!(
-                "{CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#1927{CAP_RIGHT}"
-            )),
-            "{text}"
-        );
-        assert!(
-            text.contains(&format!(
-                "{CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#42{CAP_RIGHT}"
-            )),
+            text.contains(&format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#42")),
             "{text}"
         );
         assert!(
@@ -149,30 +144,39 @@ fn dark_light_and_high_contrast_badges_meet_wcag_and_ansi16_has_no_rgb_or_caps()
         );
         assert!(find_span(&lines, &docs_file).unwrap().style.underline);
 
+        for (needle, expected_fg) in [
+            ("main", Color::Rgb(0x89, 0xb4, 0xfa)),
+            ("release/v1.2.3", Color::Rgb(0xf5, 0xd0, 0x8a)),
+            ("feat/a/b", Color::Rgb(0xd2, 0xb4, 0xfc)),
+            ("PR\u{00a0}#1927", Color::Rgb(0x94, 0xe2, 0xa8)),
+        ] {
+            let span = find_span(&lines, needle).unwrap();
+            assert_eq!(span.style, Style::fg(expected_fg), "{preset:?} {needle}");
+        }
+
         for kind in [
             BadgeKind::Main,
             BadgeKind::Release,
             BadgeKind::Topic,
             BadgeKind::Pr,
         ] {
-            let (_, Color::Rgb(fr, fg, fb), Color::Rgb(pr, pg, pb)) =
-                badge_style(kind, BadgeTheme::from_palette(&pal))
+            let (_, Color::Rgb(fr, fg, fb)) = badge_style(kind, BadgeTheme::from_palette(&pal))
             else {
                 panic!("rgb badge")
             };
             assert!(
-                contrast_ratio((fr, fg, fb), (pr, pg, pb)) >= 4.5,
-                "{preset:?} {kind:?} fg/bg"
+                contrast_ratio((fr, fg, fb), (0x1e, 0x1e, 0x2e)) >= 4.5,
+                "{preset:?} {kind:?} fg vs dark bg"
             );
         }
     }
 
-    // Light uses subtle light-tinted ghost capsules with WCAG AA+ foreground contrast.
+    // Light uses plain colored icon+label spans (no pill background) with WCAG AA+ contrast.
     let light_lines = render_with_palette(md, 200, &light);
     let light_body = find_span(&light_lines, "main").unwrap();
     assert_eq!(
         (light_body.style.fg, light_body.style.bg),
-        (Color::Rgb(0x18, 0x49, 0xa9), Color::Rgb(0xdc, 0xe8, 0xfc))
+        (Color::Rgb(0x18, 0x49, 0xa9), Color::Default)
     );
     for kind in [
         BadgeKind::Main,
@@ -180,14 +184,13 @@ fn dark_light_and_high_contrast_badges_meet_wcag_and_ansi16_has_no_rgb_or_caps()
         BadgeKind::Topic,
         BadgeKind::Pr,
     ] {
-        let (_, Color::Rgb(fr, fg, fb), Color::Rgb(pr, pg, pb)) =
-            badge_style(kind, BadgeTheme::from_palette(&light))
+        let (_, Color::Rgb(fr, fg, fb)) = badge_style(kind, BadgeTheme::from_palette(&light))
         else {
             panic!("rgb badge")
         };
         assert!(
-            contrast_ratio((fr, fg, fb), (pr, pg, pb)) >= 4.5,
-            "light {kind:?} fg/bg"
+            contrast_ratio((fr, fg, fb), (0xef, 0xf1, 0xf5)) >= 4.5,
+            "light {kind:?} fg vs light bg"
         );
     }
 
@@ -260,18 +263,18 @@ PR #88 inside code fence
     // Matching PR links convert; URL suffix preserved except when label == URL.
     assert!(
         text.contains(&format!(
-            "PR{NBSP}#1927{CAP_RIGHT} (https://github.com/toshicloud/agent/pull/1927)"
+            "PR{NBSP}#1927 (https://github.com/toshicloud/agent/pull/1927)"
         )),
         "{text}"
     );
     assert!(
         text.contains(&format!(
-            "PR{NBSP}#1928{CAP_RIGHT} (https://github.com/toshicloud/agent/pull/1928)"
+            "PR{NBSP}#1928 (https://github.com/toshicloud/agent/pull/1928)"
         )),
         "{text}"
     );
     assert!(
-        text.contains(&format!("PR{NBSP}#1929{CAP_RIGHT}"))
+        text.contains(&format!("PR{NBSP}#1929"))
             && !text.contains("(https://github.com/toshicloud/agent/pull/1929)"),
         "{text}"
     );
@@ -291,14 +294,9 @@ PR #88 inside code fence
         assert!(text.contains(bad), "expected unbadged {bad:?} in {text}");
     }
     assert!(
-        !text.contains("(PR #12")
-            && text.contains(&format!(
-                "({CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#12{CAP_RIGHT}),"
-            ))
+        !text.contains("(PR #12") && text.contains(&format!("({ICON_PR_NERD}{NBSP}PR{NBSP}#12),"))
     );
-    assert!(text.contains(&format!(
-        "{CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#17{CAP_RIGHT}."
-    )));
+    assert!(text.contains(&format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#17.")));
 
     // Streaming parity matches full render.
     let mut cache = StreamingMarkdownCache::new();
@@ -317,8 +315,8 @@ PR #88 inside code fence
 fn capsules_never_split_across_wrapped_lines() {
     let pal = palette_for(Preset::Dark);
     let md = "prefix words here feat/long-branch `feat/long-branch` and PR #1927 end";
-    let expected_branch = format!("{CAP_LEFT}{ICON_BRANCH_NERD}{NBSP}feat/long-branch{CAP_RIGHT}");
-    let expected_pr = format!("{CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#1927{CAP_RIGHT}");
+    let expected_branch = format!("{ICON_BRANCH_NERD}{NBSP}feat/long-branch");
+    let expected_pr = format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#1927");
     for width in [20, 24, 28, 32, 40] {
         let lines = render_with_palette(md, width, &pal);
         let texts = line_texts(&lines);
@@ -524,11 +522,8 @@ fn split_pr_badges_across_inline_formatting_and_code() {
     let md = format!("Opened PR **#1941**: {url}");
     let lines = render_with_palette(&md, 160, &dark);
     let pr_body = find_span(&lines, &format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#1941"))
-        .expect("PR capsule for bold #1941");
-    assert_eq!(
-        pr_body.style,
-        Style::fg(Color::Rgb(0x94, 0xe2, 0xa8)).bg(Color::Rgb(0x17, 0x33, 0x23))
-    );
+        .expect("PR badge for bold #1941");
+    assert_eq!(pr_body.style, Style::fg(Color::Rgb(0x94, 0xe2, 0xa8)));
     let link_span = find_span(&lines, url).expect("URL link span");
     assert_eq!(link_span.style, Style::fg(dark.link_fg).underline());
     assert!(
@@ -546,19 +541,13 @@ fn split_pr_badges_across_inline_formatting_and_code() {
     for (input, expected_text) in [
         (
             "PR **#1941:**",
-            format!("{CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#1941{CAP_RIGHT}:"),
+            format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#1941:"),
         ),
-        (
-            "PR *#1941*",
-            format!("{CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#1941{CAP_RIGHT}"),
-        ),
-        (
-            "PR `#1941`",
-            format!("{CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#1941{CAP_RIGHT}"),
-        ),
+        ("PR *#1941*", format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#1941")),
+        ("PR `#1941`", format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#1941")),
         (
             "PR\u{00a0}**#1941**",
-            format!("{CAP_LEFT}{ICON_PR_NERD}{NBSP}PR{NBSP}#1941{CAP_RIGHT}"),
+            format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#1941"),
         ),
     ] {
         let rendered = render_with_palette(input, 120, &dark);

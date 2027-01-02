@@ -1,4 +1,4 @@
-//! Rounded Powerline capsules for Git branch names and pull-request references in Markdown.
+//! Inline colored badges with icons for Git branch names and pull-request references in Markdown.
 //!
 //! Only active when rendering with a [`Palette`]; unpaletted [`super::render`] leaves text
 //! and inline code unchanged.
@@ -8,15 +8,13 @@ use std::borrow::Cow;
 use crate::types::Palette;
 use crate::types::{Color, Span, Style};
 
-const CAP_LEFT: &str = "\u{e0b6}";
-const CAP_RIGHT: &str = "\u{e0b4}";
 const ICON_BRANCH_NERD: &str = "\u{e0a0}";
 const ICON_PR_NERD: &str = "\u{f407}";
 const ICON_BRANCH_FALLBACK: &str = "⎇";
 const ICON_MAIN: &str = "●";
 const NBSP: char = '\u{00a0}';
 
-/// Palette tier controlling capsule glyphs and colors.
+/// Palette tier controlling badge glyphs and colors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum BadgeTheme {
     Dark,
@@ -36,7 +34,7 @@ impl BadgeTheme {
     }
 }
 
-/// Visual category of a rendered branch or PR capsule.
+/// Visual category of a rendered branch or PR badge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum BadgeKind {
     Main,
@@ -50,81 +48,43 @@ const TOPIC_PREFIXES: &[&str] = &[
     "revert", "origin",
 ];
 
-fn badge_style(kind: BadgeKind, theme: BadgeTheme) -> (&'static str, Color, Color) {
+fn badge_style(kind: BadgeKind, theme: BadgeTheme) -> (&'static str, Color) {
     match theme {
         BadgeTheme::Dark => {
-            // Subtle tinted ghost capsules; verified WCAG AA/AAA >= 6.37:1 fg vs pill bg.
+            // Subtle accent foregrounds on the theme canvas; WCAG AA+ (>= 6.3:1 on #1e1e2e).
             match kind {
-                BadgeKind::Main => (
-                    ICON_MAIN,
-                    Color::Rgb(0x89, 0xb4, 0xfa),
-                    Color::Rgb(0x1d, 0x2f, 0x4d),
-                ),
-                BadgeKind::Release => (
-                    ICON_BRANCH_NERD,
-                    Color::Rgb(0xf5, 0xd0, 0x8a),
-                    Color::Rgb(0x38, 0x2b, 0x16),
-                ),
-                BadgeKind::Topic => (
-                    ICON_BRANCH_NERD,
-                    Color::Rgb(0xd2, 0xb4, 0xfc),
-                    Color::Rgb(0x2f, 0x24, 0x45),
-                ),
-                BadgeKind::Pr => (
-                    ICON_PR_NERD,
-                    Color::Rgb(0x94, 0xe2, 0xa8),
-                    Color::Rgb(0x17, 0x33, 0x23),
-                ),
+                BadgeKind::Main => (ICON_MAIN, Color::Rgb(0x89, 0xb4, 0xfa)),
+                BadgeKind::Release => (ICON_BRANCH_NERD, Color::Rgb(0xf5, 0xd0, 0x8a)),
+                BadgeKind::Topic => (ICON_BRANCH_NERD, Color::Rgb(0xd2, 0xb4, 0xfc)),
+                BadgeKind::Pr => (ICON_PR_NERD, Color::Rgb(0x94, 0xe2, 0xa8)),
             }
         }
         BadgeTheme::Light => {
-            // Subtle light-tinted ghost capsules; verified WCAG AA+ >= 5.79:1 fg vs pill bg.
+            // High-contrast accent foregrounds on the light theme canvas (>= 6.3:1 on #eff1f5).
             match kind {
-                BadgeKind::Main => (
-                    ICON_MAIN,
-                    Color::Rgb(0x18, 0x49, 0xa9),
-                    Color::Rgb(0xdc, 0xe8, 0xfc),
-                ),
-                BadgeKind::Release => (
-                    ICON_BRANCH_NERD,
-                    Color::Rgb(0x85, 0x4d, 0x0e),
-                    Color::Rgb(0xf7, 0xeb, 0xd0),
-                ),
-                BadgeKind::Topic => (
-                    ICON_BRANCH_NERD,
-                    Color::Rgb(0x6b, 0x21, 0xa8),
-                    Color::Rgb(0xeb, 0xe1, 0xfa),
-                ),
-                BadgeKind::Pr => (
-                    ICON_PR_NERD,
-                    Color::Rgb(0x16, 0x65, 0x34),
-                    Color::Rgb(0xd6, 0xf0, 0xde),
-                ),
+                BadgeKind::Main => (ICON_MAIN, Color::Rgb(0x18, 0x49, 0xa9)),
+                BadgeKind::Release => (ICON_BRANCH_NERD, Color::Rgb(0x85, 0x4d, 0x0e)),
+                BadgeKind::Topic => (ICON_BRANCH_NERD, Color::Rgb(0x6b, 0x21, 0xa8)),
+                BadgeKind::Pr => (ICON_PR_NERD, Color::Rgb(0x16, 0x65, 0x34)),
             }
         }
         BadgeTheme::Ansi16 => match kind {
-            BadgeKind::Main => (ICON_MAIN, Color::Blue, Color::Default),
-            BadgeKind::Release => (ICON_BRANCH_FALLBACK, Color::Yellow, Color::Default),
-            BadgeKind::Topic => (ICON_BRANCH_FALLBACK, Color::Magenta, Color::Default),
-            BadgeKind::Pr => (ICON_BRANCH_FALLBACK, Color::Green, Color::Default),
+            BadgeKind::Main => (ICON_MAIN, Color::Blue),
+            BadgeKind::Release => (ICON_BRANCH_FALLBACK, Color::Yellow),
+            BadgeKind::Topic => (ICON_BRANCH_FALLBACK, Color::Magenta),
+            BadgeKind::Pr => (ICON_BRANCH_FALLBACK, Color::Green),
         },
     }
 }
 
-/// Push a capsule using only non-breaking spaces so `wrap_spans` treats it as one atomic word.
+/// Push a badge using only non-breaking spaces so `wrap_spans` treats it as one atomic word.
 pub(super) fn push_badge(out: &mut Vec<Span>, kind: BadgeKind, label: &str, theme: BadgeTheme) {
-    let (icon, fg, bg) = badge_style(kind, theme);
+    let (icon, fg) = badge_style(kind, theme);
     if theme == BadgeTheme::Ansi16 {
         out.push(Span::owned(format!("[{icon}{NBSP}{label}]"), Style::fg(fg)));
         return;
     }
-    let cap_style = Style::fg(bg);
-    out.push(Span::borrowed(CAP_LEFT, cap_style));
-    out.push(Span::owned(
-        format!("{icon}{NBSP}{label}"),
-        Style::fg(fg).bg(bg),
-    ));
-    out.push(Span::borrowed(CAP_RIGHT, cap_style));
+    out.push(Span::owned(format!("{icon}{NBSP}{label}"), Style::fg(fg)));
 }
 
 /// If `is_link` and `trimmed_url` is a PR URL whose label matches `PR #<n>`, `#<n>`, or the URL
