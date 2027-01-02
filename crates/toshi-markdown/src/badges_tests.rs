@@ -121,7 +121,10 @@ fn dark_light_and_high_contrast_badges_meet_wcag_and_ansi16_has_no_rgb_or_caps()
             !text.contains(CAP_LEFT) && !text.contains(CAP_RIGHT),
             "no rounded caps: {text}"
         );
-        assert!(text.contains(&format!("{ICON_MAIN}{NBSP}main")), "{text}");
+        assert!(
+            text.contains(&format!("{ICON_BRANCH_NERD}{NBSP}main")),
+            "{text}"
+        );
         assert!(
             text.contains(&format!("{ICON_BRANCH_NERD}{NBSP}release/v1.2.3")),
             "{text}"
@@ -148,7 +151,7 @@ fn dark_light_and_high_contrast_badges_meet_wcag_and_ansi16_has_no_rgb_or_caps()
             ("main", Color::Rgb(0x89, 0xb4, 0xfa)),
             ("release/v1.2.3", Color::Rgb(0xf5, 0xd0, 0x8a)),
             ("feat/a/b", Color::Rgb(0xd2, 0xb4, 0xfc)),
-            ("PR\u{00a0}#1927", Color::Rgb(0x94, 0xe2, 0xa8)),
+            ("PR\u{00a0}#1927", Color::Rgb(0x89, 0xb4, 0xfa)),
         ] {
             let span = find_span(&lines, needle).unwrap();
             assert_eq!(span.style, Style::fg(expected_fg), "{preset:?} {needle}");
@@ -198,7 +201,7 @@ fn dark_light_and_high_contrast_badges_meet_wcag_and_ansi16_has_no_rgb_or_caps()
     let ansi_lines = render_with_palette(md, 200, &ansi);
     let ansi_text = line_texts(&ansi_lines).join("\n");
     assert!(
-        ansi_text.contains(&format!("[{ICON_MAIN}{NBSP}main]")),
+        ansi_text.contains(&format!("[{ICON_BRANCH_FALLBACK}{NBSP}main]")),
         "{ansi_text}"
     );
     assert!(
@@ -226,7 +229,7 @@ fn dark_light_and_high_contrast_badges_meet_wcag_and_ansi16_has_no_rgb_or_caps()
     );
     assert_eq!(
         find_span(&ansi_lines, "PR\u{00a0}#1927").unwrap().style,
-        Style::fg(Color::Green)
+        Style::fg(Color::Blue)
     );
     assert_eq!(
         find_span(&ansi_lines, "main").unwrap().style,
@@ -523,7 +526,7 @@ fn split_pr_badges_across_inline_formatting_and_code() {
     let lines = render_with_palette(&md, 160, &dark);
     let pr_body = find_span(&lines, &format!("{ICON_PR_NERD}{NBSP}PR{NBSP}#1941"))
         .expect("PR badge for bold #1941");
-    assert_eq!(pr_body.style, Style::fg(Color::Rgb(0x94, 0xe2, 0xa8)));
+    assert_eq!(pr_body.style, Style::fg(Color::Rgb(0x89, 0xb4, 0xfa)));
     let link_span = find_span(&lines, url).expect("URL link span");
     assert_eq!(link_span.style, Style::fg(dark.link_fg).underline());
     assert!(
@@ -566,7 +569,7 @@ fn split_pr_badges_across_inline_formatting_and_code() {
         )
         .expect("ansi16 badge")
         .style,
-        Style::fg(Color::Green),
+        Style::fg(Color::Blue),
     );
 }
 
